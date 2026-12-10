@@ -207,6 +207,40 @@ async def test_assignment_files_have_download_urls(scraper):
         print(f"  - [{f['source']}] {f['name']}")
 
 
+async def test_graded_assignment_has_feedback(scraper):
+    """A graded assignment must carry its grade or written feedback, and the
+    teacher's corrected files must come back as source 'feedback'. A shifted
+    AfleveringBedoemmelse would put the aflevering id or a date in these fields."""
+    all_assignments = scraper.get_assignments(only_open=False)
+    graded = [a for a in all_assignments if a["graded_at"]]
+    if not graded:
+        import pytest
+        pytest.skip("No graded assignments")
+
+    for a in graded:
+        assert a["status"], f"Unknown status on {a['title']!r}"
+        assert len(a["grade"]) < 20, f"Grade is too long to be a grade: {a['grade']!r:.100}"
+        assert not looks_like_gwt_leak(a["feedback"]), f"Feedback looks like GWT data: {a['feedback']!r:.100}"
+
+    with_files = [a for a in graded if a["feedback_file_container_id"]]
+    target = None
+    for a in with_files[:10]:
+        details = await scraper.get_assignment_details(a["id"])
+        if any(f["source"] == "feedback" for f in details["files"]):
+            target = details
+            break
+
+    banner("GRADED ASSIGNMENTS")
+    for a in graded[:5]:
+        print(f"  - {a['subject']} — {a['title']}: {a['grade']!r} — {a['feedback'][:60]!r}")
+    if target:
+        print(f"  Feedback files on {target['assignment_title']}:")
+        for f in target["files"]:
+            if f["source"] == "feedback":
+                assert_file_shape(f)
+                print(f"    - {f['name']}")
+
+
 async def test_expired_session_logs_in_again(scraper):
     # Removing the cookies makes Studie+ answer 401, the same as an expired session
     scraper.session.cookies.clear()

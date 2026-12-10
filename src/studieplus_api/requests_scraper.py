@@ -1029,6 +1029,13 @@ class StudiePlusRequestsScraper(BaseStudiePlusScraper):
                 files.extend(student_files)
                 logger.info(f"Found {len(student_files)} student files for container_id={container_id}")
 
+            feedback_container_id = assignment.get('feedback_file_container_id')
+            if feedback_container_id:
+                feedback_files = self.get_assignment_files(feedback_container_id)
+                for f in feedback_files:
+                    f['source'] = 'feedback'
+                files.extend(feedback_files)
+
             for f in files:
                 if f.get('id'):
                     url = self._get_url_via_standard(f['id'], "opgave")
@@ -1044,6 +1051,11 @@ class StudiePlusRequestsScraper(BaseStudiePlusScraper):
                 'evaluation_form': '',
                 'groups': '',
                 'submission_status': 'Afleveret' if assignment.get('submitted') else 'Ikke afleveret',
+                'status': assignment.get('status', ''),
+                'grade': assignment.get('grade', ''),
+                'feedback': assignment.get('feedback', ''),
+                'graded_at': assignment.get('graded_at', ''),
+                'graded_by': assignment.get('graded_by', ''),
                 'deadline': assignment.get('deadline', ''),
                 'files': files,
                 'id': str(container_id),

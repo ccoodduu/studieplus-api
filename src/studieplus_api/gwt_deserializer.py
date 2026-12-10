@@ -11,6 +11,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
+AFLEVERING_STATUS_NAMES = {
+    0: 'Åben',
+    1: 'Låst',
+    2: 'Rettet',
+    3: 'Afvist',
+    4: 'Afvist og rettet',
+}
+
 _CONCAT_OPEN = ".concat("
 _CONCAT_CLOSE = ")"
 
@@ -1016,27 +1024,31 @@ class GWTDeserializer:
         """
         Deserialize AfleveringBedoemmelse (Ced function - line 28976).
 
-        Fed(b, pop)           -> b.a = int
-        Ged(b, Fic(a), 43)    -> b.b = object (UDate?)
-        Hed(b, Mic(a, pop))   -> b.c = string
-        Ied(b, Mic(a, pop))   -> b.d = string
-        Jed(b, pop)           -> b.e = int
-        Ked(b, Fic(a), 10)    -> b.f = object
-        Led(b, Fic(a), 112)   -> b.g = object
+        Field meanings verified against a graded assignment (Dec 2026):
+        Fed(b, pop)           -> b.a = int    file container with the teacher's corrected files
+        Ged(b, Fic(a), 43)    -> b.b = object (unknown, 0 when graded)
+        Hed(b, Mic(a, pop))   -> b.c = string grade, e.g. "7"
+        Ied(b, Mic(a, pop))   -> b.d = string written feedback
+        Jed(b, pop)           -> b.e = int    aflevering id (same as Aflevering.j)
+        Ked(b, Fic(a), 10)    -> b.f = UDate  when the teacher graded it
+        Led(b, Fic(a), 112)   -> b.g = Medarbejder who graded it
         """
-        a = self._pop()              # int
-        b = self._read_object()      # type 43 (UDate)
-        c = self._read_string()      # string
-        d = self._read_string()      # string (karakter/grade?)
-        e = self._pop()              # int
-        f = self._read_object()      # type 10
-        g = self._read_object()      # type 112
+        a = self._pop()
+        self._read_object()
+        c = self._read_string()
+        d = self._read_string()
+        e = self._pop()
+        f = self._read_object()
+        g = self._read_object()
 
         return {
             '_class': 'AfleveringBedoemmelse',
-            'id': a,
-            'date': b,
-            'grade': d,
+            'file_container_id': a,
+            'grade': c,
+            'feedback': d,
+            'aflevering_id': e,
+            'graded_at': f if isinstance(f, datetime) else None,
+            'graded_by': (g.get('name') or g.get('initialer')) if isinstance(g, dict) else None,
         }
 
     def _deserialize_bruger_base(self) -> dict:
@@ -1215,12 +1227,10 @@ class GWTDeserializer:
             status_ordinal = status.get('ordinal') if isinstance(status, dict) else None
             is_open_status = status_ordinal == 0 or status_ordinal is None  # AABEN or no status
 
-            # Check if teacher has graded/evaluated (bedoemmelse has a date)
             bedoemmelse = afl.get('bedoemmelse')
-            has_evaluation = False
-            if isinstance(bedoemmelse, dict):
-                eval_date = bedoemmelse.get('date')
-                has_evaluation = eval_date is not None and eval_date != 0
+            if not isinstance(bedoemmelse, dict):
+                bedoemmelse = {}
+            has_evaluation = bedoemmelse.get('graded_at') is not None
 
             # Filter if only_open is requested
             # Assignment is "open" if: not submitted AND has open status AND not evaluated by teacher
@@ -1239,6 +1249,8 @@ class GWTDeserializer:
                 deadline_str = deadline.strftime('%d.%m.%Y %H:%M')
             elif isinstance(deadline, str):
                 deadline_str = deadline
+
+            graded_at = bedoemmelse.get('graded_at')
 
             # Format submission date
             submission_date_str = ''
@@ -1264,6 +1276,12 @@ class GWTDeserializer:
                 'week': str(opgave.get('week', '')),
                 'submitted': submitted,
                 'submission_date': submission_date_str,
+                'status': AFLEVERING_STATUS_NAMES.get(status_ordinal, ''),
+                'grade': bedoemmelse.get('grade') or '',
+                'feedback': bedoemmelse.get('feedback') or '',
+                'graded_at': graded_at.strftime('%d.%m.%Y %H:%M') if graded_at else '',
+                'graded_by': bedoemmelse.get('graded_by') or '',
+                'feedback_file_container_id': bedoemmelse.get('file_container_id') if has_evaluation else None,
             })
 
         return assignments
