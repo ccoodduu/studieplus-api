@@ -1119,36 +1119,39 @@ class GWTDeserializer:
 
     def _deserialize_bruger_elev(self) -> dict:
         """
-        Deserialize Elev (o8c function in current opgave JS).
+        Deserialize Elev (D9c function in current opgave JS).
 
-        17 own fields + Bruger base (25 fields). Verified against live JS.
-        Field 13 ($7c b8c, a string) was missing in older versions and
-        caused the stack pointer to drift, silently breaking all
-        subsequent Afleveringer.
+        19 own fields + Bruger base (26 fields). Verified against live JS.
+        Field 13 (a string) was missing in older versions and caused the
+        stack pointer to drift, silently breaking all subsequent
+        Afleveringer. Fields 5 and 6 (plain ints, K9c/L9c) were added in
+        front of the first string in Dec 2026.
         """
-        R7c = self._read_object()    # 1.  object (cast)
-        S7c = self._read_object()    # 2.  object type 10
-        T7c = self._read_bool()      # 3.  boolean
-        U7c = self._read_object()    # 4.  object type 46
-        V7c = self._read_string()    # 5.  string
-        W7c = self._read_object()    # 6.  object type 46
-        X7c = self._read_object()    # 7.  object (cast)
-        Y7c = self._read_bool()      # 8.  boolean
-        Z7c = self._read_object()    # 9.  object type 10
-        dollar7c = self._read_string()  # 10. string (elevnr)
-        _7c = self._read_object()    # 11. object type 46
-        a8c = self._read_string()    # 12. string
-        b8c = self._read_string()    # 13. string (added in server update)
-        c8c = self._read_object()    # 14. object type 10
-        d8c = self._read_bool()      # 15. boolean
-        e8c = self._read_string()    # 16. string
-        f8c = self._read_object()    # 17. object type 46
+        self._read_object()          # 1.  G9c: object (cast)
+        self._read_object()          # 2.  H9c: object type 10
+        self._read_bool()            # 3.  I9c: boolean
+        self._read_object()          # 4.  J9c: object type 44
+        self._pop()                  # 5.  K9c: int (added Dec 2026)
+        self._pop()                  # 6.  L9c: int (added Dec 2026)
+        self._read_string()          # 7.  M9c: string
+        self._read_object()          # 8.  N9c: object type 44
+        self._read_object()          # 9.  O9c: object (cast)
+        self._read_bool()            # 10. P9c: boolean
+        self._read_object()          # 11. Q9c: object type 10
+        elevnr = self._read_string()  # 12. R9c: string (elevnr)
+        self._read_object()          # 13. S9c: object type 44
+        self._read_string()          # 14. T9c: string
+        self._read_string()          # 15. U9c: string
+        self._read_object()          # 16. V9c: object type 10
+        self._read_bool()            # 17. W9c: boolean
+        self._read_string()          # 18. X9c: string
+        self._read_object()          # 19. Y9c: object type 44
 
         base = self._deserialize_bruger_base()
 
         return {
             '_class': 'Elev',
-            'elevnr': dollar7c,
+            'elevnr': elevnr,
             'name': base.get('name', ''),
         }
 
