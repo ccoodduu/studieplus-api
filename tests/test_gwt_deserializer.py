@@ -249,7 +249,9 @@ def write_bruger(p):
 def write_elev(p):
     """Elev, field by field in the order of the JS deserializer, followed by its Bruger base."""
     p.obj("dk.uddata.model.bruger.Elev")
-    p.null(2).bool(False).null().string(None).null(2).bool(False)     # 2 objects, boolean, object, string, 2 objects, boolean
+    p.null(2).bool(False).null()                                      # 2 objects, boolean, object
+    p.int(3).int(4)                                                   # 2 ints (added Dec 2026)
+    p.string(None).null(2).bool(False)                                # string, 2 objects, boolean
     p.null().string("12345").null().string(None).string(None)         # object, string, object, string, string
     p.null().bool(False).string(None).null()                          # object, boolean, string, object
     write_bruger(p)
