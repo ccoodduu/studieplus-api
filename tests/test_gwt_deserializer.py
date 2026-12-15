@@ -94,11 +94,26 @@ def write_skema_note(p):
     p.udate(START).null().int(0).int(0).string(None)                      # p, q, r, s, t
 
 
-def schedule_response(extra_object=None, unread_values=0, with_note=False):
+def write_aarstyp(p):
+    """Aarstyp, field by field in the order of the JS deserializer."""
+    p.obj(f"{SKEMA}.Aarstyp")
+    p.obj(f"{SKEMA}.Aarstyp$AarsagsType").int(0)          # a
+    p.obj("java.lang.Integer").int(3).int(1)              # b, c
+    p.obj(f"{SKEMA}.Aarstyp$AmuKode").int(0)              # d
+    p.string("Syg").bool(True)                            # e, f
+    p.obj(f"{SKEMA}.Aarstyp$Status").int(0)               # g
+
+
+def schedule_response(extra_object=None, unread_values=0, with_note=False, with_aarstyp=False):
     """PersSkemaData with one day containing one lesson."""
     p = Payload()
     p.obj(f"{SKEMA}.PersSkemaData")
-    p.null(8).int(0).int(0).int(0).int(0).int(0)           # 1-13
+    if with_aarstyp:                                       # 1: {id -> Aarstyp}
+        p.obj("java.util.HashMap").int(1).obj("java.lang.Integer").int(3)
+        write_aarstyp(p)
+    else:
+        p.null()
+    p.null(7).int(0).int(0).int(0).int(0).int(0)           # 2-13
     p.null().bool(False).int(0).int(0).null(3)             # 14-20
     p.obj("java.util.HashMap").int(1).udate(START)         # 21: {date -> [lessons]}
     p.array(1)
@@ -187,6 +202,13 @@ def test_lesson_with_frava_parses_strictly():
     assert len(lessons) == 1
     assert lessons[0].lesson_id == 8529907
     assert (lessons[0].start_time, lessons[0].end_time) == (START, END)
+
+
+def test_aarstyp_map_parses_strictly():
+    lessons = parse_schedule_response(schedule_response(with_aarstyp=True), strict=True)
+
+    assert len(lessons) == 1
+    assert lessons[0].lesson_id == 8529907
 
 
 def split_with_concat(response, chunk_size):
