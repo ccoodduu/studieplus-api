@@ -118,7 +118,7 @@ class GWTDeserializer:
             'dk.uddata.model.skemanoter.SkemaNote2': self._deserialize_skema_note,
             'dk.uddata.model.skemanoter.Note': self._deserialize_note,
 
-            # Aarstyp types (p4f: a=405, b=24, c=int, d=519, e=string, f=311)
+            # Aarstyp types (Jcg: a=AarsagsType, b=obj, c=int, d=AmuKode, e=string, f=bool, g=Status)
             'dk.uddata.model.skema.Aarstyp': self._deserialize_aarstyp,
             'dk.uddata.model.skema.Aarstyp$AarsagsType': self._deserialize_enum,
             'dk.uddata.model.skema.Aarstyp$AmuKode': self._deserialize_enum,
@@ -524,20 +524,22 @@ class GWTDeserializer:
 
     def _deserialize_aarstyp(self) -> dict:
         """
-        Deserialize Aarstyp (p4f function).
-        b.a = zUb(iqd(a), 405)  // AarsagsType
-        b.b = zUb(iqd(a), 24)   // object
+        Deserialize Aarstyp (Jcg function in current skema JS).
+        b.a = cVb(Tud(a), 437)  // AarsagsType
+        b.b = cVb(Tud(a), 26)   // object
         b.c = a.b[--a.a]        // int
-        b.d = zUb(iqd(a), 519)  // AmuKode
-        b.e = pqd_pattern       // string
-        b.f = zUb(iqd(a), 311)  // Status
+        b.d = cVb(Tud(a), 566)  // AmuKode
+        b.e = string reader     // string
+        b.f = avd(a)            // boolean (added Dec 2026)
+        b.g = cVb(Tud(a), 333)  // Status
         """
         a = self._read_object()  # AarsagsType
         b = self._read_object()  # object
         c = self._pop()          # int
         d = self._read_object()  # AmuKode
         e = self._read_string()  # string
-        f = self._read_object()  # Status
+        f = self._read_bool()    # boolean
+        g = self._read_object()  # Status
         return {'_class': 'Aarstyp'}
 
     def _deserialize_frareg(self) -> dict:
